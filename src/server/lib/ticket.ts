@@ -18,6 +18,7 @@ import {
   getTicketById,
   getMessagesByTicketId,
   withTransaction,
+  DEFAULT_ADMIN_USER_ID,
 } from './database-pg.js';
 import { sendReplyEmail, sendNewEmail } from './email-sender.js';
 import { saveAttachment, getAttachmentPath, readAttachment } from './file-storage.js';
@@ -579,8 +580,10 @@ export async function replyToTicket(
   // Check if this is a scheduled message
   const isScheduled = request.scheduled_at && new Date(request.scheduled_at) > new Date();
 
-  // Auto-assign ticket to replying user if unassigned (only for immediate sends)
-  if (!ticket.assignee_id && !isScheduled) {
+  // Auto-assign ticket to replying user if unassigned (only for immediate sends).
+  // Not for the default admin: it's the internal API key (automations like the
+  // voicemail transcriber), and a robot owning the ticket hides it from the team.
+  if (!ticket.assignee_id && !isScheduled && user.id !== DEFAULT_ADMIN_USER_ID) {
     logger?.info({ ticketId, assignee: user.name, assigneeEmail: user.email }, 'Auto-assigning ticket');
     await ticketQueries.updateAssignee(user.id, ticketId);
 
