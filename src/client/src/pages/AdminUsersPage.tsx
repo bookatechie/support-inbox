@@ -18,7 +18,7 @@ import { FormModal } from '@/components/FormModal';
 import { RichTextEditor } from '@/components/RichTextEditor';
 import { Alert } from '@/components/ui/alert';
 import { DEFAULT_ADMIN_USER_ID } from '@/lib/constants';
-import { UserPlus, Users, Shield, User as UserIcon, Edit, Trash2 } from 'lucide-react';
+import { UserPlus, Users, Shield, User as UserIcon, Trash2 } from 'lucide-react';
 import type { PasswordValidation } from '@/lib/utils';
 import { PasswordInput } from '@/components/PasswordInput';
 import { Avatar } from '@/components/Avatar';
@@ -478,7 +478,19 @@ export function AdminUsersPage() {
             </h2>
             <div className="space-y-2 sm:space-y-3">
               {users.map((user) => (
-                <Card key={user.id} className="p-3 sm:p-4">
+                <Card
+                  key={user.id}
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => startEdit(user)}
+                  onKeyDown={(e) => {
+                    if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                      e.preventDefault();
+                      startEdit(user);
+                    }
+                  }}
+                  className="p-3 sm:p-4 cursor-pointer hover:bg-accent/50 transition-colors"
+                >
                   <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
                     <div className="hidden sm:block flex-shrink-0">
                       <Avatar name={user.name} email={user.email} size="md" />
@@ -529,15 +541,10 @@ export function AdminUsersPage() {
                       <Button
                         variant="outline"
                         size="sm"
-                        onClick={() => startEdit(user)}
-                        className="h-8 w-8 sm:h-9 sm:w-9 p-0"
-                      >
-                        <Edit className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => handleDelete(user.id, user.name)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDelete(user.id, user.name);
+                        }}
                         disabled={user.id === currentUser.id || user.id === DEFAULT_ADMIN_USER_ID}
                         title={user.id === DEFAULT_ADMIN_USER_ID ? 'The default admin is managed in .env' : undefined}
                         className="h-8 w-8 sm:h-9 sm:w-9 p-0"
