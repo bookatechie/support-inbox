@@ -44,7 +44,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Loader2, Mail, Send, Save, User as UserIcon, Trash2, X, File, Plus, Search, Edit, Menu, Forward, Reply, Clock, Calendar, CalendarClock, MoreVertical, StickyNote, PanelRightClose, PanelRightOpen } from 'lucide-react';
+import { Loader2, Mail, Send, Save, User as UserIcon, Trash2, X, File, Plus, Search, Edit, Menu, Forward, Reply, Clock, Calendar, CalendarClock, MoreVertical, StickyNote } from 'lucide-react';
 import { formatMessageDate, formatAbsoluteDate, formatFileSize, formatDay } from '@/lib/formatters';
 import { ApiError } from '@/lib/api';
 import type { EmailMetadata } from '@/types';
@@ -1812,7 +1812,7 @@ export function TicketDetailPage() {
             title="Show customer information"
             aria-label="Show customer information"
           >
-            <PanelRightOpen className="h-4 w-4" />
+            <UserIcon className="h-5 w-5" />
           </Button>
         </div>
         ) : (
@@ -1836,9 +1836,18 @@ export function TicketDetailPage() {
             <div className="px-4 pt-4 pb-4 animate-slide-in-right">
               {/* Customer Information Header */}
               <div className="flex items-center gap-2 mb-4">
-                <UserIcon className="h-5 w-5 text-muted-foreground" />
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 w-7 p-0 -ml-1 text-muted-foreground"
+                  onClick={() => setCustomerPanelCollapsed(true)}
+                  title="Hide customer information"
+                  aria-label="Hide customer information"
+                >
+                  <UserIcon className="h-5 w-5" />
+                </Button>
                 <h3 className="font-semibold">Customer Information</h3>
-                <div className="ml-auto flex items-center gap-1">
+                <div className="ml-auto">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button
@@ -1860,16 +1869,6 @@ export function TicketDetailPage() {
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 w-7 p-0"
-                    onClick={() => setCustomerPanelCollapsed(true)}
-                    title="Hide customer information"
-                    aria-label="Hide customer information"
-                  >
-                    <PanelRightClose className="h-4 w-4" />
-                  </Button>
                 </div>
               </div>
 
