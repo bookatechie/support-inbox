@@ -2,7 +2,7 @@
   "name": "support-inbox",
   "version": "0.1.1",
   "description": "Modern real-time customer support shared inbox",
-  "license": "MIT",
+  "license": "FSL-1.1-MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/bookatechie/support-inbox.git"

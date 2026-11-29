@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://img.shields.io/badge/license-MIT-blue.svg" alt="License" />
+  <img src="https://img.shields.io/badge/license-FSL--1.1--MIT-blue.svg" alt="License" />
   <img src="https://img.shields.io/badge/node-20%2B-brightgreen.svg" alt="Node.js" />
   <img src="https://img.shields.io/badge/TypeScript-5.0-blue.svg" alt="TypeScript" />
 </p>
@@ -268,7 +268,13 @@ Free and open source. Your only costs are hosting and email provider.
 
 ## License
 
-MIT License — see [LICENSE](LICENSE) for details.
+[Functional Source License 1.1, MIT Future License](LICENSE.md) (FSL-1.1-MIT).
+
+- **Free** to self-host and use for your own organization, at any size, including commercial use, and to modify.
+- **Commercial license required** to offer Support Inbox, or anything built on it, to others as a commercial product or service: hosting it for customers, selling it, or reselling it. To buy one, [contact us at blle.co](https://www.blle.co/#contact).
+- **Each version becomes MIT** two years after its release.
+
+Versions released before this license was adopted remain available under the MIT License.
 
 ---
 
