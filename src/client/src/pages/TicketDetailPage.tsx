@@ -44,7 +44,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Loader2, Mail, Send, Save, User as UserIcon, Trash2, X, File, Plus, Search, Edit, Menu, Forward, Reply, Clock, Calendar, CalendarClock, Minimize2, Maximize2, MoreVertical } from 'lucide-react';
+import { Loader2, Mail, Send, Save, User as UserIcon, Trash2, X, File, Plus, Search, Edit, Menu, Forward, Reply, Clock, Calendar, CalendarClock, Minimize2, Maximize2, MoreVertical, StickyNote } from 'lucide-react';
 import { formatMessageDate, formatAbsoluteDate, formatFileSize, formatDay } from '@/lib/formatters';
 import { ApiError } from '@/lib/api';
 import type { EmailMetadata } from '@/types';
@@ -1749,7 +1749,10 @@ export function TicketDetailPage() {
             {isComposerMinimized ? (
               <div
                 className="h-full flex items-center justify-between px-4 cursor-pointer hover:bg-muted/30 transition-colors"
-                onClick={openComposer}
+                onClick={() => {
+                  if (!replyContent.trim()) setIsInternal(false);
+                  openComposer();
+                }}
               >
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <Mail className="h-4 w-4" />
@@ -1760,14 +1763,29 @@ export function TicketDetailPage() {
                     </Badge>
                   )}
                 </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-7 w-7 p-0"
-                  title="Expand composer"
-                >
-                  <Maximize2 className="h-4 w-4" />
-                </Button>
+                <div className="flex items-center gap-1">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 px-2 text-muted-foreground"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setIsInternal(true);
+                      openComposer();
+                    }}
+                  >
+                    <StickyNote className="h-4 w-4 mr-1.5" />
+                    Write a note
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 w-7 p-0"
+                    title="Expand composer"
+                  >
+                    <Maximize2 className="h-4 w-4" />
+                  </Button>
+                </div>
               </div>
             ) : (
               <>
