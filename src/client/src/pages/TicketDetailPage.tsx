@@ -44,7 +44,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Loader2, Mail, Send, Save, User as UserIcon, Trash2, X, File, Plus, Search, Edit, Menu, Forward, Reply, Clock, Calendar, CalendarClock, MoreVertical, StickyNote } from 'lucide-react';
+import { Loader2, Mail, Send, Save, User as UserIcon, Trash2, X, File, Plus, Search, Edit, Menu, Forward, Reply, Clock, Calendar, CalendarClock, MoreVertical, StickyNote, PanelRightClose, PanelRightOpen } from 'lucide-react';
 import { formatMessageDate, formatAbsoluteDate, formatFileSize, formatDay } from '@/lib/formatters';
 import { ApiError } from '@/lib/api';
 import type { EmailMetadata } from '@/types';
@@ -126,6 +126,13 @@ export function TicketDetailPage() {
     minWidth: 280,
     maxWidth: 720,
   });
+  // Desktop customer panel collapsed to a thin strip; remembered across tickets and visits
+  const [customerPanelCollapsed, setCustomerPanelCollapsedState] = useState(() =>
+    localStorage.getItem('customerInfoPanelCollapsed') === 'true');
+  const setCustomerPanelCollapsed = (collapsed: boolean) => {
+    setCustomerPanelCollapsedState(collapsed);
+    localStorage.setItem('customerInfoPanelCollapsed', String(collapsed));
+  };
   const [composingUsers, setComposingUsers] = useState<Array<{ email: string; name: string }>>([]);
   const [deletingMessageIds, setDeletingMessageIds] = useState<Set<number>>(new Set());
   const [ticketHistory, setTicketHistory] = useState<TicketHistoryEntry[]>([]);
@@ -1744,19 +1751,22 @@ export function TicketDetailPage() {
             {/* Minimized Bar */}
             {isComposerMinimized ? (
               <div
-                className="h-full flex items-center justify-between px-4 sm:pl-[72px] cursor-pointer hover:bg-muted/30 transition-colors"
+                className="h-full flex items-center justify-between px-4 sm:pl-[72px] cursor-pointer"
                 onClick={() => {
                   if (!replyContent.trim()) setIsInternal(false);
                   openComposer();
                 }}
               >
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Mail className="h-4 w-4" />
-                  <span>{replyContent.trim() ? 'Draft in progress...' : 'Write a reply'}</span>
+                <div className="flex items-center gap-1 text-sm text-muted-foreground">
+                  {/* No onClick: the bar's handler opens the reply */}
+                  <Button variant="ghost" size="sm" className="h-7 px-2 text-muted-foreground">
+                    <Mail className="h-4 w-4 mr-1.5" />
+                    {replyContent.trim() ? 'Draft in progress...' : 'Write a reply'}
+                  </Button>
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="h-7 px-2 ml-1 text-muted-foreground"
+                    className="h-7 px-2 text-muted-foreground"
                     onClick={(e) => {
                       e.stopPropagation();
                       setIsInternal(true);
@@ -1791,7 +1801,21 @@ export function TicketDetailPage() {
           </div>
         </div>
 
-        {/* Right Panel: Customer Info Sidebar - Scrollable */}
+        {/* Right Panel: Customer Info Sidebar - Scrollable (or a thin strip when collapsed) */}
+        {customerPanelCollapsed ? (
+        <div className="hidden lg:flex shrink-0 border-l bg-background h-full w-11 flex-col items-center pt-4">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-7 w-7 p-0 text-muted-foreground"
+            onClick={() => setCustomerPanelCollapsed(false)}
+            title="Show customer information"
+            aria-label="Show customer information"
+          >
+            <PanelRightOpen className="h-4 w-4" />
+          </Button>
+        </div>
+        ) : (
         <div
           ref={customerPanel.panelRef}
           className={`hidden lg:block relative shrink-0 border-l bg-background h-full ${customerPanel.isResizing ? 'select-none' : ''}`}
@@ -1814,7 +1838,7 @@ export function TicketDetailPage() {
               <div className="flex items-center gap-2 mb-4">
                 <UserIcon className="h-5 w-5 text-muted-foreground" />
                 <h3 className="font-semibold">Customer Information</h3>
-                <div className="ml-auto">
+                <div className="ml-auto flex items-center gap-1">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button
@@ -1836,6 +1860,16 @@ export function TicketDetailPage() {
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 w-7 p-0"
+                    onClick={() => setCustomerPanelCollapsed(true)}
+                    title="Hide customer information"
+                    aria-label="Hide customer information"
+                  >
+                    <PanelRightClose className="h-4 w-4" />
+                  </Button>
                 </div>
               </div>
 
@@ -1850,6 +1884,7 @@ export function TicketDetailPage() {
             </div>
           </div>
         </div>
+        )}
       </div>
 
       {/* Mobile Drawer - Dropdowns + Customer Info (only visible on medium screens and smaller) */}
