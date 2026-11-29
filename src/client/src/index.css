@@ -51,26 +51,28 @@
 
   /* Dark: near-neutral ink, surfaces stepping up evenly (canvas < cards < muted) */
   .dark {
-    --background: 250 8% 8%;
-    --foreground: 250 10% 97%;
-    --card: 250 7% 11%;
-    --card-foreground: 250 10% 97%;
-    --popover: 250 7% 11%;
-    --popover-foreground: 250 10% 97%;
+    /* Neutral greys (VS Code-style): #191A1B base, #252627 raised, #2C2D2E muted,
+       #3A3A3A hover/lines, #4C4D4D inputs, #E5E5E5 text, #A8A9A9 secondary text */
+    --background: 210 4% 10%;
+    --foreground: 0 0% 90%;
+    --card: 210 3% 15%;
+    --card-foreground: 0 0% 90%;
+    --popover: 210 3% 15%;
+    --popover-foreground: 0 0% 90%;
     --primary: 263.4 70% 50.4%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 250 6% 14.5%;
-    --secondary-foreground: 250 10% 97%;
-    --muted: 250 6% 14.5%;
-    --muted-foreground: 250 6% 70%;
-    --accent: 250 6% 16%;
-    --accent-foreground: 250 10% 97%;
+    --secondary: 210 2% 18%;
+    --secondary-foreground: 0 0% 90%;
+    --muted: 210 2% 18%;
+    --muted-foreground: 180 1% 66%;
+    --accent: 0 0% 23%;
+    --accent-foreground: 0 0% 90%;
     --destructive: 0 70% 50%;
     --destructive-foreground: 0 0% 100%;
-    --border: 250 6% 18.5%;
-    --input: 250 6% 20%;
+    --border: 0 0% 23%;
+    --input: 180 1% 30%;
     --ring: 263.4 70% 50.4%;
-    --header: 250 8% 10%;
+    --header: 210 4% 10%;
     --reply: 262 28% 14.5%;
     --reply-border: 262 22% 24%;
     --reply-rail: 262 60% 58%;
