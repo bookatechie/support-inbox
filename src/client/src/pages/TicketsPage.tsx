@@ -37,7 +37,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Loader2, Mail, LogOut, MessageSquare, Users, Moon, Sun, Monitor, Plus, Trash2, MoreVertical, Inbox, User as UserProfileIcon, Search, Menu, ArrowDownWideNarrow, ArrowUpNarrowWide, Bell, BellOff, Calendar, BarChart3, Route } from 'lucide-react';
+import { Loader2, Mail, LogOut, MessageSquare, Users, Moon, Sun, Monitor, Plus, Trash2, MoreVertical, Inbox, User as UserProfileIcon, Search, Menu, ArrowDownWideNarrow, ArrowUpNarrowWide, Bell, BellOff, Calendar, BarChart3, Route, RefreshCw } from 'lucide-react';
 import { useTheme } from '@/hooks/useTheme';
 import { STATUS_LABELS } from '@/lib/constants';
 import { formatNumber } from '@/lib/formatters';
@@ -172,6 +172,7 @@ export function TicketsPage() {
   const [allTickets, setAllTickets] = useState<Ticket[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isFiltering, setIsFiltering] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(false);
   const [nextOffset, setNextOffset] = useState<number | null>(null);
@@ -358,6 +359,20 @@ export function TicketsPage() {
           setIsFiltering(false);
         }
       }
+    }
+  };
+
+  // Manual refresh: reload the rows already shown, keeping the list visible meanwhile
+  const refreshTickets = async () => {
+    if (reloadTimeoutRef.current) {
+      clearTimeout(reloadTimeoutRef.current);
+      reloadTimeoutRef.current = null;
+    }
+    setIsRefreshing(true);
+    try {
+      await loadTickets(false, true);
+    } finally {
+      setIsRefreshing(false);
     }
   };
 
@@ -929,6 +944,18 @@ export function TicketsPage() {
               title={sortOrder === 'desc' ? 'Sorted: Newest First' : 'Sorted: Oldest First'}
             >
               {sortOrder === 'desc' ? <ArrowDownWideNarrow className="h-4 w-4" /> : <ArrowUpNarrowWide className="h-4 w-4" />}
+            </Button>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={refreshTickets}
+              disabled={isRefreshing}
+              className="w-10 h-10 p-0"
+              title="Refresh"
+              aria-label="Refresh tickets"
+            >
+              <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} />
             </Button>
 
             <div className="ml-auto text-sm text-muted-foreground">
