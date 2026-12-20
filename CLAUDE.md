@@ -168,7 +168,7 @@ All routes are under `/api`. Main ones:
 | `POST` | `/api/tickets/bulk-update` | Update several tickets |
 | `POST` | `/api/tickets/:id/reply` | Reply to customer; `type: "note"` adds an internal note |
 | `GET` | `/api/tickets/:id/history` | Ticket change history |
-| `GET/POST/DELETE` | `/api/tickets/:id/draft` | Auto-saved reply draft |
+| `GET/POST/DELETE` | `/api/tickets/:id/draft` | Auto-saved reply draft. POST takes `{content, user_email?}`; admins and the API key can save a draft for another agent (`user_email` = their login or sending address) |
 | `GET/POST/DELETE` | `/api/tickets/:id/tags` | Ticket tags |
 | `GET` | `/api/tickets/stats`, `/api/tickets/calendar` | Counts, follow-up calendar |
 | `GET` | `/api/tickets/reports/insights?start&end&tz&user_id` | Reports page: open backlog by age, customer wait by week, workload, emails per day |

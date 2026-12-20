@@ -1257,20 +1257,35 @@ export default async function routes(fastify: FastifyInstance) {
    * POST /tickets/:id/draft
    * Save draft for ticket
    */
-  fastify.post<{ Params: { id: string }; Body: { content: string } }>('/tickets/:id/draft', {
+  fastify.post<{ Params: { id: string }; Body: { content: string; user_email?: string } }>('/tickets/:id/draft', {
     onRequest: [fastify.authenticate],
   }, async (request, reply) => {
     const ticketId = parseInt(request.params.id);
     const user = request.user!;
-    const { content } = request.body;
+    const { content, user_email } = request.body;
 
     if (!content) {
       return reply.status(400).send({ error: 'Content required' });
     }
 
-    await draftQueries.upsert(ticketId, user.id, content);
+    // Admins (and automations on the API key, which act as the admin user) can
+    // leave a draft for an agent to review and send: user_email is the agent's
+    // login or sending address.
+    let ownerId = user.id;
+    if (user_email) {
+      if (user.role !== 'admin') {
+        return reply.status(403).send({ error: 'Only admins can save drafts for another user' });
+      }
+      const owner = await userQueries.getByAgentEmail(user_email) || await getUserByEmail(user_email);
+      if (!owner) {
+        return reply.status(404).send({ error: `No user with email ${user_email}` });
+      }
+      ownerId = owner.id;
+    }
 
-    return reply.send({ success: true });
+    await draftQueries.upsert(ticketId, ownerId, content);
+
+    return reply.send({ success: true, user_id: ownerId });
   });
 
   /**
