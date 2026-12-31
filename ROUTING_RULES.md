@@ -140,16 +140,9 @@ All payloads include:
 }
 ```
 
-### 3.3 n8n Integration
+### 3.3 Connecting an Automation Tool
 
-The configured `WEBHOOK_URL` points to an n8n webhook node. Current n8n workflows consuming box webhooks:
-
-| Workflow | Active | Handles |
-|----------|--------|---------|
-| KOVI - Support Inbox Router | Yes | Vision Inventory ingestion (MySQL) |
-| KOVI - Support Inbox Draft Email | Yes | AI draft email generation |
-
-**Note:** Assignment logic previously handled in n8n has been migrated to the box routing rules engine.
+Point `WEBHOOK_URL` at a webhook trigger in n8n, Zapier, Make or your own service to receive every event above. See [section 6](#6-external-automations) for calling back into Support Inbox.
 
 ---
 
@@ -211,32 +204,19 @@ The configured `WEBHOOK_URL` points to an n8n webhook node. Current n8n workflow
 
 ---
 
-## 6. n8n Workflows (External)
+## 6. External Automations
 
-**n8n Instance:** See production ops file (not in repo).
+Automations run outside Support Inbox: they receive its webhooks and call its REST API with an `X-API-Key: <INTERNAL_API_KEY>` header.
 
-### 6.1 Active Workflows
+Common uses:
 
-| Workflow | Purpose |
-|----------|---------|
-| KOVI - Support Inbox Router | Receives `new_ticket` webhook; handles Vision Inventory file ingestion to MySQL |
-| KOVI - Support Inbox Draft Email | Receives ticket data; generates AI draft email responses |
-| KOVI - Support Inbox User Info | Provides customer info enrichment |
-| KOVI - New Order Hook | Order system integration |
-| KOVI - New Lead Hook | Lead capture integration |
-| KOVI - Klaviyo API | Email marketing integration |
-| KOVI - Abandoned Cart | Cart recovery flows |
-| KOVI - Web Chat API | Chat widget backend |
-| MCP - KOVI Web Chat | MCP-enabled chat interface |
+| Use | Starts from | Calls back |
+|-----|-------------|------------|
+| Draft a reply for an agent to review | `new_ticket` or `customer_reply` webhook | `POST /api/tickets/:id/draft` |
+| Update or tag a ticket from another system | Any event in that system | `PATCH /api/tickets/:id`, `POST /api/tickets/:id/tags` |
+| Create a ticket from a form or chat | Form or chat submission | `POST /api/tickets` |
 
-### 6.2 Migrated Logic
-
-Logic previously in n8n that now lives in box:
-
-| Logic | Old Location | New Location |
-|-------|-------------|--------------|
-| External tracking email → assign agent | n8n filter + HTTP request node | Box routing rule engine |
-| Agent email auto-assign | n8n HTTP request node | `email-daemon.ts` `findAssigneeByEmail()` |
+Use a routing rule instead when the logic only needs the ticket and its first message (assign, prioritize, tag, resolve). Rules run inside Support Inbox when the ticket is created, with no external service involved.
 
 ---
 
