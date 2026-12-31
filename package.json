@@ -1,6 +1,6 @@
 {
   "name": "support-inbox",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Agent-first shared inbox for customer support: AI agents (MCP) and people working the same tickets",
   "license": "FSL-1.1-MIT",
   "repository": {

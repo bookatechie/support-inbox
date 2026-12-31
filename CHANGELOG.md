@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 (2026-12-31)
+
+The agent-first release: AI agents can now work in the inbox alongside your team.
 
 ### Added
 
