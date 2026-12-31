@@ -14,6 +14,7 @@ import { existsSync } from "fs";
 
 // Import components
 import { ensureDefaultUser, setDatabaseLogger, testDatabaseConnection } from "./lib/database-pg.js";
+import { runMigrations } from "./lib/migrations.js";
 import { setLogger, setSseEmitter } from "./lib/ticket.js";
 import { sseEmitter, closeAllConnections } from "./api/sse.js";
 import { startEmailDaemon, stopEmailDaemon } from "./workers/email-daemon.js";
@@ -259,6 +260,11 @@ async function start() {
 
     // Wait for all plugins to be ready
     await fastify.ready();
+
+    // Off by default: applying migrations by hand stays the default outside Docker
+    if (process.env.RUN_MIGRATIONS === "true") {
+      await runMigrations(fastify.log);
+    }
 
     // Initialize services before listening
     await initialize();

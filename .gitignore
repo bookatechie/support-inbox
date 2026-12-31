@@ -42,4 +42,3 @@ coverage/
 
 # Deployment
 fly.toml
-Dockerfile

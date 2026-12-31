@@ -79,8 +79,36 @@ Display rich customer information alongside every conversation. Connect to your 
 
 ## Quick Start
 
+### With Docker (recommended)
+
+Runs the app and its PostgreSQL database together. You need [Docker](https://docs.docker.com/get-docker/) with Compose.
+
 ```bash
-# Clone the repository
+git clone https://github.com/bookatechie/support-inbox.git
+cd support-inbox
+
+cp .env.docker.example .env
+# Edit .env: set the two secrets and your login. Email settings can wait.
+
+docker compose up -d
+# Open http://localhost:3001 and log in with DEFAULT_ADMIN_EMAIL / DEFAULT_ADMIN_PASSWORD
+```
+
+The database tables are created on first start. See [Docker deployment](#docker) for HTTPS, upgrades and backups.
+
+### From source
+
+You need Node.js 20+ and a PostgreSQL database. To run just the database in Docker:
+
+```bash
+docker run -d --name support-inbox-db -p 127.0.0.1:5432:5432 \
+  -e POSTGRES_USER=support_inbox -e POSTGRES_PASSWORD=devpassword -e POSTGRES_DB=support_inbox \
+  postgres:16-alpine
+```
+
+Then:
+
+```bash
 git clone https://github.com/bookatechie/support-inbox.git
 cd support-inbox
 
@@ -90,7 +118,11 @@ cd src/client && npm install && cd ../..
 
 # Configure your environment
 cp .env.example .env
-# Edit .env with your email credentials (IMAP/SMTP)
+# Edit .env: set POSTGRES_* to your database (POSTGRES_SSL=disable for a local one).
+# Clear IMAP_USER and IMAP_PASSWORD to try the app without importing email.
+
+# Create the database tables
+npm run migrate
 
 # Start development servers
 npm run dev          # Backend (Terminal 1)
@@ -105,10 +137,25 @@ npm run dev:client   # Frontend (Terminal 2)
 
 ## Deployment
 
+### Docker
+
+`docker compose up -d` starts the app and database, and restarts them after a reboot.
+
+- **HTTPS:** the app only accepts connections from the same machine by default. Put a reverse proxy such as Caddy, nginx or a tunnel in front of `127.0.0.1:3001`, and set `SERVER_URL` to the public address.
+- **Settings:** after changing `.env`, run `docker compose up -d` again. The database password is the exception: it is fixed when the database is first created.
+- **Upgrade:** back up, then `git pull && docker compose up -d --build`. New database migrations are applied at startup.
+- **Logs:** `docker compose logs -f app`
+- **Back up the database:** `docker compose exec -T db pg_dump -U support_inbox support_inbox > backup.sql`
+- **Back up attachments:** `docker compose cp app:/app/data/attachments ./attachments-backup` (not needed with S3)
+- **Stop:** `docker compose down`. Your data is kept. Adding `-v` **deletes the database and attachments**.
+
+To use a managed database instead, build the `Dockerfile` on its own and pass the settings from `.env.example`.
+
 ### Production Build
 
 ```bash
 npm run build
+npm run migrate      # Creates or updates the database tables
 npm start
 # Available at http://localhost:3001
 ```
@@ -166,7 +213,7 @@ Then authenticate requests with the `X-API-Key` header:
 
 ```bash
 # Create a ticket
-curl -X POST http://localhost:3001/tickets \
+curl -X POST http://localhost:3001/api/tickets \
   -H "X-API-Key: your-api-key" \
   -H "Content-Type: application/json" \
   -d '{"subject": "Hello", "customer_email": "customer@example.com", "message_body": "Hi there"}'
@@ -256,10 +303,10 @@ Don't want to manage infrastructure yourself? [Blue Leaf LLC](https://www.blle.c
 Currently in active development. Core features work well, but expect updates.
 
 **Do I need a separate database?**
-Yes, PostgreSQL is required. We recommend managed database services (like DigitalOcean Managed Databases) for automatic backups and maintenance-free operation.
+PostgreSQL is required. The Docker setup includes it. For larger installations we recommend managed database services (like DigitalOcean Managed Databases) for automatic backups and maintenance-free operation.
 
 **How do I backup my data?**
-Back up your PostgreSQL database and the `data/` folder (for local attachments).
+Back up your PostgreSQL database and the `data/` folder (for local attachments). With Docker, use the commands under [Docker](#docker).
 
 **How much does it cost?**
 Free and open source. Your only costs are hosting and email provider.

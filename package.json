@@ -15,6 +15,7 @@
     "build:server": "tsc -p tsconfig.json",
     "build:client": "cd src/client && npm run build",
     "start": "node dist/server/index.js",
+    "migrate": "tsx src/server/migrate.ts",
     "build:standalone": "npm run build && pkg dist/server/index.js -t node20-linux-x64 --assets 'dist/client/**/*' -o support-inbox",
     "type-check": "tsc --noEmit",
     "lint": "eslint src/server/",

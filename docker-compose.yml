@@ -1,0 +1,52 @@
+# Support Inbox with its own PostgreSQL database.
+#   cp .env.docker.example .env   (then fill it in)
+#   docker compose up -d
+name: support-inbox
+
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3001
+      RUN_MIGRATIONS: "true"
+      ATTACHMENTS_DIR: /app/data/attachments
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: support_inbox
+      POSTGRES_DB: support_inbox
+      POSTGRES_SSL: disable
+      # Refuse to start until these are filled in
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env}
+      DEFAULT_ADMIN_EMAIL: ${DEFAULT_ADMIN_EMAIL:?set DEFAULT_ADMIN_EMAIL in .env}
+      DEFAULT_ADMIN_PASSWORD: ${DEFAULT_ADMIN_PASSWORD:?set DEFAULT_ADMIN_PASSWORD in .env}
+    ports:
+      # Only this machine can connect by default. Put an HTTPS reverse proxy in front.
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-3001}:3001"
+    volumes:
+      - attachments:/app/data/attachments
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: support_inbox
+      POSTGRES_DB: support_inbox
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "support_inbox", "-d", "support_inbox"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  db:
+  attachments:

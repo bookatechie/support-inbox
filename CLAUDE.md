@@ -57,6 +57,7 @@ npm run dev:client       # Frontend with hot reload (Vite)
 # Production build
 npm run build            # Builds both server and client
 npm start                # Start production server
+npm run migrate          # Apply pending database migrations
 
 # Individual builds
 npm run build:server     # TypeScript compilation only
@@ -79,6 +80,7 @@ npm run clean            # Remove dist directory
 | `src/server/api/routes.ts` | All REST API endpoints (~2100 lines), registered under `/api` |
 | `src/server/lib/database-pg.ts` | Queries grouped per table (`ticketQueries`, `messageQueries`, …), filtered ticket lists and search |
 | `src/server/lib/ticket.ts` | Core ticket operations (create, reply, update) |
+| `src/server/lib/migrations.ts` | Migration runner (`npm run migrate`, `RUN_MIGRATIONS=true`) |
 | `src/server/lib/config.ts` | Environment variable loading and validation |
 | `src/server/workers/email-daemon.ts` | IMAP polling for incoming emails |
 | `src/server/workers/scheduled-email-worker.ts` | Sends scheduled replies when due |
@@ -104,7 +106,7 @@ npm run clean            # Remove dist directory
 
 ## Database Schema
 
-The PostgreSQL schema lives in `migrations/` (`001_initial_schema.sql` plus numbered changes). The server does not run migrations; apply new ones by hand (e.g. `psql -f migrations/NNN_….sql`) before deploying code that needs them. Key tables:
+The PostgreSQL schema lives in `migrations/` (`001_initial_schema.sql` plus numbered changes). `npm run migrate` applies the pending ones and records them in `schema_migrations`; the server does the same at startup only if `RUN_MIGRATIONS=true` (the Docker setup). Otherwise apply new ones before deploying code that needs them. A database that was migrated by hand has no history: record it once with `npm run migrate -- --baseline NNN` (the last migration applied). Key tables:
 
 - **tickets**: Support tickets with status, priority, assignee
 - **messages**: Threaded messages (customer, agent, internal notes)
@@ -316,7 +318,7 @@ The default admin account is created automatically when the database is empty.
 ### Modifying the database schema
 
 1. Add a numbered migration in `migrations/` (`NNN_description.sql`, wrapped in `BEGIN; … COMMIT;`)
-2. Apply it to the database by hand (it is not run on startup)
+2. Apply it with `npm run migrate`. Files are split into statements at `;`, so avoid `E'\''` escapes and nested comments. A file without its own `BEGIN` runs in one transaction, unless it uses `CREATE INDEX CONCURRENTLY`
 3. Update queries in `database-pg.ts` and the TypeScript types to match
 
 ## Automation Use Cases
@@ -343,71 +345,15 @@ The default admin account is created automatically when the database is empty.
 - Sync with CRM systems (Salesforce, HubSpot)
 - Create tasks in project management tools
 
-## Deployment (Fly.io)
+## Deployment (Docker)
 
-Recommended setup for running on [Fly.io](https://fly.io):
+`docker-compose.yml` runs the app and PostgreSQL together; user instructions are in the README.
 
-- **VM**: shared-cpu-1x, 1024MB RAM (minimum recommended)
-- **Node heap limit**: `--max-old-space-size=768` (set in Dockerfile CMD)
-- **Database**: Any managed PostgreSQL provider
-
-### Setup
-
-```bash
-# Create the app
-fly launch --no-deploy
-
-# Set secrets from your .env
-fly secrets set \
-  POSTGRES_USER="..." \
-  POSTGRES_PASSWORD="..." \
-  POSTGRES_HOST="..." \
-  # ... (all env vars from .env)
-
-# Deploy
-fly deploy
-```
-
-### Useful Commands
-
-```bash
-# Check app status
-fly status
-
-# View logs (streams live)
-fly logs
-
-# View recent logs (no streaming)
-fly logs -n
-
-# Check machine details
-fly machines list
-fly machine status <machine-id>
-
-# Check memory usage from inside the VM
-fly ssh console -C "node -e \"const fs=require('fs');console.log('Memory:',Math.round(parseInt(fs.readFileSync('/sys/fs/cgroup/memory/memory.usage_in_bytes','utf8'))/1024/1024)+'MB')\""
-
-# Check outbound IPv4 (needed for DB trusted sources)
-fly ssh console -C "node -e \"fetch('https://api4.ipify.org').then(r=>r.text()).then(console.log)\""
-
-# Restart the machine
-fly machines list                    # get machine ID
-fly machine restart <machine-id>
-
-# Scale memory
-fly scale memory 1024
-
-# Manage secrets (env vars)
-fly secrets list
-fly secrets set KEY=value
-```
-
-### Important Notes
-
-- **`auto_stop_machines = 'off'`** in `fly.toml` — the machine must stay running for IMAP email polling
-- **Outbound IPv4 can change** if Fly migrates the machine to a different host. If your managed database uses IP whitelisting, check the outbound IP and update your trusted sources
-- Secrets are set via `fly secrets set` — the `.env` file is not used in production
-- Set `HOST=0.0.0.0` as a secret so Fly's proxy can reach the app
+- **`Dockerfile`**: multi-stage build, runs `node dist/server/index.js` as the `node` user. Attachments go to `/app/data/attachments` (a volume)
+- **`.env.docker.example`**: the short settings file for Compose. Database host, port, user and name are fixed in `docker-compose.yml`
+- **Migrations**: Compose sets `RUN_MIGRATIONS=true`, so pending ones are applied at startup
+- **One instance only**: the email daemon and scheduled email worker run inside the server process
+- New files that must not end up in an image belong in `.dockerignore`
 
 ## Data Backup
 

@@ -5,14 +5,17 @@
 !.claude/skills/
 
 # Dependencies
-node_modules/
+**/node_modules/
+
+# Git history and local-only files
+.git/
+*.local.*
 
 # Build output
 dist/
 
 # Environment
-.env
-.env.local
+**/.env*
 
 # Database
 data/

@@ -52,7 +52,7 @@ import type {
 // PostgreSQL Pool Configuration
 // ============================================================================
 
-const PG_CONFIG: pg.PoolConfig = {
+export const PG_CONFIG: pg.PoolConfig = {
   user: process.env.POSTGRES_USER || 'doadmin',
   password: process.env.POSTGRES_PASSWORD,
   host: process.env.POSTGRES_HOST || 'localhost',
