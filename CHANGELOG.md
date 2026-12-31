@@ -11,6 +11,7 @@
 
 - Tag changes and ticket history update live
 - Follow-up changes in the ticket history are shown as dates
+- Stopping the app without a mailbox configured no longer fails partway through
 
 ### Upgrading
 

@@ -111,7 +111,7 @@ export function stopEmailDaemon(): void {
   isRunning = false;
   consecutiveFailures = 0;
   currentBackoffMs = 0;
-  logger.info('Email daemon stopped');
+  logger?.info('Email daemon stopped'); // not set when no mailbox is configured
 }
 
 /**
