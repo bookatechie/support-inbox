@@ -1,7 +1,8 @@
 .mcp.json
 
-# Claude Code - local config and skills
-.claude/
+# Claude Code - ignore local config but include shared skills
+.claude/*
+!.claude/skills/
 # Local-only Claude memory (ops/prod notes, never commit)
 CLAUDE.local.md
 

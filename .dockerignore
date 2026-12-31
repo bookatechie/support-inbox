@@ -1,7 +1,8 @@
 .mcp.json
 
-# Claude Code - local config and skills
-.claude/
+# Claude Code - ignore local config but include shared skills
+.claude/*
+!.claude/skills/
 
 # Dependencies
 **/node_modules/
