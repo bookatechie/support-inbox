@@ -30,6 +30,7 @@
     "@fastify/jwt": "^9.0.1",
     "@fastify/multipart": "^9.0.1",
     "@fastify/static": "^8.0.2",
+    "@modelcontextprotocol/server": "^2.6.0",
     "@types/pg": "^8.15.6",
     "bcryptjs": "^3.0.3",
     "dotenv": "^16.4.1",
@@ -40,7 +41,8 @@
     "imap-simple": "^5.1.0",
     "mailparser": "^3.9.4",
     "nodemailer": "^6.9.9",
-    "pg": "^8.16.3"
+    "pg": "^8.16.3",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",

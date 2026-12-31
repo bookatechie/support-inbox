@@ -88,6 +88,17 @@ export interface CannedResponse {
   created_at: string;
 }
 
+/** Personal access token for an AI agent. The token itself is never stored, only its hash. */
+export interface ApiToken {
+  id: number;
+  user_id: number;
+  name: string;
+  token_hint: string;
+  can_send: boolean; // may email customers; otherwise drafts only
+  created_at: string;
+  last_used_at: string | null;
+}
+
 export interface Draft {
   id: number;
   ticket_id: number;
@@ -343,7 +354,8 @@ export type SSEEventType =
   | 'viewer-joined'
   | 'viewer-left'
   | 'user-composing'
-  | 'ticket-tags-updated';
+  | 'ticket-tags-updated'
+  | 'draft-saved';
 
 export interface SSEEvent {
   type: SSEEventType;

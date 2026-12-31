@@ -124,6 +124,8 @@ export function useSSE({
     eventSource.addEventListener('viewer-joined', handleNamedEvent);
     eventSource.addEventListener('viewer-left', handleNamedEvent);
     eventSource.addEventListener('user-composing', handleNamedEvent);
+    eventSource.addEventListener('ticket-tags-updated', handleNamedEvent);
+    eventSource.addEventListener('draft-saved', handleNamedEvent);
 
     eventSource.onerror = (error) => {
       console.error('SSE connection error:', error);

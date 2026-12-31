@@ -25,6 +25,7 @@ import { setWebhookLogger } from "./lib/webhook.js";
 import { setRulesEngineLogger } from "./lib/rules-engine.js";
 import { setRuleWebhookLogger } from "./lib/rule-webhook.js";
 import apiRoutes from "./api/routes.js";
+import mcpEndpoint from "./mcp/endpoint.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -225,6 +226,9 @@ async function start() {
 
     await fastify.register(apiRoutes, { prefix: "/api" });
 
+    // AI agents (MCP)
+    await fastify.register(mcpEndpoint);
+
     // ============================================================================
     // Serve Frontend (if built)
     // ============================================================================
@@ -241,8 +245,9 @@ async function start() {
 
       // SPA fallback - serve index.html for all non-API routes
       fastify.setNotFoundHandler((request, reply) => {
-        // Only serve index.html for non-API routes
-        if (!request.url.startsWith("/api")) {
+        // Only serve index.html for non-API routes. MCP clients look for sign-in details under
+        // /.well-known, and would take the page for an answer.
+        if (!request.url.startsWith("/api") && !request.url.startsWith("/.well-known/")) {
           reply.sendFile("index.html", clientPath);
         } else {
           reply.status(404).send({ error: "Not found" });
@@ -282,6 +287,7 @@ async function start() {
   Frontend: http://localhost:${PORT}
   Status:   http://localhost:${PORT}/api/status
   SSE:      http://localhost:${PORT}/api/events
+  MCP:      http://localhost:${PORT}/mcp
 
   Environment: ${process.env.NODE_ENV || "development"}
   Database:    PostgreSQL (${process.env.POSTGRES_HOST}:${process.env.POSTGRES_PORT}/${process.env.POSTGRES_DB})

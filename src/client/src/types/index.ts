@@ -150,6 +150,16 @@ export interface CannedResponse {
   created_at: string;
 }
 
+/** Token that lets an AI agent work in the inbox as its user */
+export interface AgentToken {
+  id: number;
+  name: string;
+  token_hint: string;
+  can_send: boolean;
+  created_at: string;
+  last_used_at: string | null;
+}
+
 export interface Draft {
   id: number;
   ticket_id: number;
@@ -271,6 +281,7 @@ export type SSEEventType =
   | 'viewer-left'
   | 'user-composing'
   | 'ticket-tags-updated'
+  | 'draft-saved'
   | 'auth-error';
 
 export interface SSEEvent {

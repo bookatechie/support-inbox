@@ -59,6 +59,10 @@ export default defineConfig({
         secure: false,
         ws: true,
       },
+      '/mcp': {
+        target: 'http://localhost:3001',
+        changeOrigin: true,
+      },
     },
   },
 })

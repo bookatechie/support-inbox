@@ -5,6 +5,7 @@
 
 import { request, ApiError } from './request';
 import type {
+  AgentToken,
   Ticket,
   TicketWithMessages,
   MessageWithAttachments,
@@ -203,6 +204,23 @@ export const cannedResponses = {
 
   delete: (id: number) =>
     request<void>(`/canned-responses/${id}`, {
+      method: 'DELETE',
+    }),
+};
+
+// AI agent tokens (the signed-in user's own)
+export const agentTokens = {
+  getAll: () => request<AgentToken[]>('/agent-tokens'),
+
+  /** The response is the only time the token itself is returned */
+  create: (data: { name: string; can_send: boolean }) =>
+    request<AgentToken & { token: string }>('/agent-tokens', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  revoke: (id: number) =>
+    request<{ success: boolean }>(`/agent-tokens/${id}`, {
       method: 'DELETE',
     }),
 };

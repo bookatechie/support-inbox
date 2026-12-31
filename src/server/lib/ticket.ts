@@ -442,7 +442,8 @@ export async function createTicket(
   request: CreateTicketRequest,
   user: UserSafe,
   logger?: Logger,
-  options?: CreateTicketOptions
+  options?: CreateTicketOptions,
+  origin?: ChangeOrigin
 ): Promise<Ticket> {
   const ticketId = await ticketQueries.create(
     request.subject,
@@ -489,7 +490,7 @@ export async function createTicket(
       null,  // scheduledAt
       isEmail ? [request.customer_email] : null,  // toEmails - only email-type messages have recipients
       null,  // ccEmails
-      user.id  // author: whoever is signed in (the admin user for API-key automations)
+      origin ? null : user.id  // author: whoever is signed in (the admin user for API-key automations), nobody for AI agents
     );
 
     // Send the email and capture the real Message-ID (SES replaces Message-ID headers)
@@ -570,7 +571,8 @@ export async function replyToTicket(
     size: number;
     mimeType: string;
     cid?: string;
-  }>
+  }>,
+  origin?: ChangeOrigin
 ): Promise<Message> {
   const ticket = await getTicketById(ticketId);
   if (!ticket) {
@@ -583,7 +585,8 @@ export async function replyToTicket(
   // Auto-assign ticket to replying user if unassigned (only for immediate sends).
   // Not for the default admin: it's the internal API key (automations like the
   // voicemail transcriber), and a robot owning the ticket hides it from the team.
-  if (!ticket.assignee_id && !isScheduled && user.id !== DEFAULT_ADMIN_USER_ID) {
+  // The same goes for AI agents (origin).
+  if (!ticket.assignee_id && !isScheduled && !origin && user.id !== DEFAULT_ADMIN_USER_ID) {
     logger?.info({ ticketId, assignee: user.name, assigneeEmail: user.email }, 'Auto-assigning ticket');
     await ticketQueries.updateAssignee(user.id, ticketId);
 
@@ -644,7 +647,7 @@ export async function replyToTicket(
     isScheduled ? request.scheduled_at! : null,  // scheduled_at
     request.type !== 'note' ? actualToEmails : null,  // toEmails (only for non-notes)
     request.type !== 'note' ? (request.cc_emails || null) : null,  // ccEmails (only for non-notes)
-    user.id  // author: whoever is signed in (the admin user for API-key automations)
+    origin ? null : user.id  // author: whoever is signed in (the admin user for API-key automations), nobody for AI agents
   );
 
   // messageId returned directly
@@ -855,10 +858,17 @@ async function prepareAndSendScheduledMessage(message: Message): Promise<string>
   );
 }
 
+/** Set when an AI agent acts for a user, so its work isn't mistaken for the person's own */
+export interface ChangeOrigin {
+  source: ChangeSource;
+  /** Name of the token the agent used */
+  via: string;
+}
+
 /**
  * Log a ticket field change to audit history
  */
-async function logTicketChange(
+export async function logTicketChange(
   ticketId: number,
   fieldName: string,
   oldValue: any,
@@ -897,7 +907,7 @@ async function logTicketChange(
 /**
  * Update ticket metadata
  */
-export async function updateTicket(ticketId: number, request: UpdateTicketRequest, user: UserSafe): Promise<Ticket> {
+export async function updateTicket(ticketId: number, request: UpdateTicketRequest, user: UserSafe, origin?: ChangeOrigin): Promise<Ticket> {
   const ticket = await getTicketById(ticketId);
   if (!ticket) {
     throw new Error('Ticket not found');
@@ -923,7 +933,7 @@ export async function updateTicket(ticketId: number, request: UpdateTicketReques
   if (request.status !== undefined && request.status !== ticket.status) {
     const oldStatus = ticket.status;
     await ticketQueries.updateStatus(request.status, ticketId);
-    await logTicketChange(ticketId, 'status', oldStatus, request.status, user);
+    await logTicketChange(ticketId, 'status', oldStatus, request.status, user, origin?.source, origin && `via ${origin.via}`);
     changes.status = request.status;
   }
 
@@ -931,7 +941,7 @@ export async function updateTicket(ticketId: number, request: UpdateTicketReques
   if (request.priority !== undefined && request.priority !== ticket.priority) {
     const oldPriority = ticket.priority;
     await ticketQueries.updatePriority(request.priority, ticketId);
-    await logTicketChange(ticketId, 'priority', oldPriority, request.priority, user);
+    await logTicketChange(ticketId, 'priority', oldPriority, request.priority, user, origin?.source, origin && `via ${origin.via}`);
     changes.priority = request.priority;
   }
 
@@ -939,7 +949,7 @@ export async function updateTicket(ticketId: number, request: UpdateTicketReques
   if (request.assignee_id !== undefined && request.assignee_id !== ticket.assignee_id) {
     const oldAssignee = ticket.assignee_id;
     await ticketQueries.updateAssignee(request.assignee_id, ticketId);
-    await logTicketChange(ticketId, 'assignee_id', oldAssignee, request.assignee_id, user);
+    await logTicketChange(ticketId, 'assignee_id', oldAssignee, request.assignee_id, user, origin?.source, origin && `via ${origin.via}`);
     changes.assignee_id = request.assignee_id;
   }
 
@@ -947,7 +957,7 @@ export async function updateTicket(ticketId: number, request: UpdateTicketReques
   if (request.customer_email !== undefined && request.customer_email !== ticket.customer_email) {
     const oldEmail = ticket.customer_email;
     await ticketQueries.updateCustomerEmail(request.customer_email, ticketId);
-    await logTicketChange(ticketId, 'customer_email', oldEmail, request.customer_email, user);
+    await logTicketChange(ticketId, 'customer_email', oldEmail, request.customer_email, user, origin?.source, origin && `via ${origin.via}`);
     changes.customer_email = request.customer_email;
   }
 
@@ -955,7 +965,7 @@ export async function updateTicket(ticketId: number, request: UpdateTicketReques
   if (request.customer_name !== undefined && request.customer_name !== ticket.customer_name) {
     const oldName = ticket.customer_name;
     await ticketQueries.updateCustomerName(request.customer_name || null, ticketId);
-    await logTicketChange(ticketId, 'customer_name', oldName, request.customer_name, user);
+    await logTicketChange(ticketId, 'customer_name', oldName, request.customer_name, user, origin?.source, origin && `via ${origin.via}`);
     changes.customer_name = request.customer_name;
   }
 
@@ -963,7 +973,7 @@ export async function updateTicket(ticketId: number, request: UpdateTicketReques
   if (request.follow_up_at !== undefined && request.follow_up_at !== ticket.follow_up_at) {
     const oldFollowUp = ticket.follow_up_at;
     await ticketQueries.updateFollowUp(request.follow_up_at, ticketId);
-    await logTicketChange(ticketId, 'follow_up_at', oldFollowUp, request.follow_up_at, user);
+    await logTicketChange(ticketId, 'follow_up_at', oldFollowUp, request.follow_up_at, user, origin?.source, origin && `via ${origin.via}`);
     changes.follow_up_at = request.follow_up_at;
   }
 

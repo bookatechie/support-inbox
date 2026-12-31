@@ -7,13 +7,14 @@
 <h1 align="center">Support Inbox</h1>
 
 <p align="center">
-  <strong>Self-hosted customer support platform for email-first teams</strong><br/>
-  A source-available alternative to Intercom, Zendesk, and Help Scout
+  <strong>The agent-first support inbox: AI agents and people working the same tickets</strong><br/>
+  A self-hosted, source-available alternative to Intercom, Zendesk, and Help Scout
 </p>
 
 <p align="center">
   <a href="#features">Features</a> •
   <a href="#quick-start">Quick Start</a> •
+  <a href="#ai-agents-mcp">AI Agents</a> •
   <a href="#deployment">Deployment</a> •
   <a href="#api--webhooks">API & Webhooks</a> •
   <a href="#managed-services">Managed Services</a> •
@@ -27,6 +28,7 @@
 Most customer support tools are **expensive**, **complex**, and **overkill** for small teams. Support Inbox is different:
 
 - **Free to Self-Host** — No per-seat pricing, no feature gates, [source available](#license)
+- **Agent-First** — Connect Claude or any MCP client. Agents triage and draft, people approve
 - **Email-First** — Works with your existing inbox (Gmail, Outlook, any IMAP/SMTP)
 - **Lightweight** — Runs on ~100-200MB RAM, perfect for a $5/month VPS
 - **Self-Hosted** — Your data stays on your servers
@@ -35,6 +37,10 @@ Most customer support tools are **expensive**, **complex**, and **overkill** for
 ---
 
 ## Features
+
+### 🤖 AI Agents
+
+Built-in [MCP server](#ai-agents-mcp): agents search and read tickets, draft replies for review, add notes, and triage. Every change shows which agent made it, and agents can only email customers if you allow it.
 
 ### 📧 Email Integration
 
@@ -67,7 +73,8 @@ Upload files with replies. Supports local storage or AWS S3 for cloud hosting.
 
 - **Webhooks** for automation (n8n, Zapier, Make.com)
 - **REST API** for custom integrations
-- **AI-ready** — Bring your own AI for response suggestions
+- **MCP server** for AI agents
+- **AI suggestions** — Bring your own AI to the reply editor
 
 ### 👤 Customer Context Panel
 
@@ -145,6 +152,38 @@ npm run dev:client   # Frontend (Terminal 2)
 ```
 
 **Default login:** `admin@example.com` / `admin123` (configure in `.env` before first run)
+
+---
+
+## AI Agents (MCP)
+
+Every install includes an MCP (Model Context Protocol) server at `/mcp`. There is nothing extra to run.
+
+1. In the app, open the menu, choose **AI Agents**, and create a token for your agent.
+2. Add the server to your MCP client. For Claude Code:
+
+```bash
+claude mcp add --transport http support-inbox https://inbox.example.com/mcp \
+  --header "Authorization: Bearer YOUR_TOKEN"
+```
+
+Then ask, for example: *"Go through the new tickets, tag them, and draft replies for the simple ones."*
+
+| Agents can | Tools |
+| ---------- | ----- |
+| Read | `get_workspace`, `search_tickets`, `get_ticket`, `list_canned_responses`, `get_reports` |
+| Prepare | `save_draft`, `add_note` |
+| Triage | `update_ticket` (status, priority, assignee, follow-up, tags), `create_ticket` |
+| Email customers | `send_reply`, only with a token that allows it |
+
+**Staying in control**
+
+- Replies are saved as drafts for a person to send, unless the token was created with permission to email customers. Leave that off unless you trust the agent to reply alone: customer emails can contain text meant to trick it.
+- An agent has to ask explicitly to overwrite an existing draft, can't change a customer's address, and can't delete anything.
+- Each token belongs to one person, works only on `/mcp`, and can be revoked at any time. It stops working when the person's account is deactivated.
+- Notes and ticket history name the agent, and reports don't count its work as the person's own.
+
+Clients need to support a custom `Authorization` header. Signing in with OAuth, which some hosted clients require, is not supported yet. Use HTTPS for anything other than localhost.
 
 ---
 

@@ -471,6 +471,24 @@ export function TicketDetailPage() {
         const { ticketId, tags } = event.data as { ticketId: number; tags: Tag[] };
         if (ticketId === Number(id)) {
           queryClient.setQueryData(['tickets', ticketId, 'tags'], tags);
+          loadHistory();
+        }
+      }
+
+      if (event.type === 'draft-saved') {
+        // An AI agent left a draft for this user. Never replace what they are typing.
+        const { ticketId, userId } = event.data as { ticketId: number; userId: number };
+        if (ticketId === Number(id) && userId === currentUser?.id) {
+          const isEmpty = !replyContent.replace(/<(?!img\b)[^>]*>/gi, '').replace(/&nbsp;/g, ' ').trim();
+          if (isEmpty) {
+            draftsApi.get(ticketId).then((draft) => {
+              setReplyContent((current) => (current === replyContent ? draft.content : current));
+              setDraftSaved(true);
+              toast.info('An agent drafted a reply for you to review');
+            }).catch((error) => console.error('Failed to load draft:', error));
+          } else {
+            toast.info('An agent saved a new draft. It is not shown, because your reply box is not empty.');
+          }
         }
       }
 
@@ -573,6 +591,7 @@ export function TicketDetailPage() {
               updated_at: ticketUpdateEvent.data.updated_at,
             };
           });
+          loadHistory();
         }
       }
     },

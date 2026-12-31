@@ -36,6 +36,7 @@ import type {
   Attachment,
   User,
   CannedResponse,
+  ApiToken,
   Draft,
   Tag,
   TicketStatus,
@@ -1100,8 +1101,58 @@ export const draftQueries = {
     );
   },
 
+  /** Save a draft, keeping one that is already there unless replace is set. False if it was kept. */
+  async save(ticketId: number, userId: number, content: string, replace: boolean): Promise<boolean> {
+    const saved = await queryOne<{ id: number }>(
+      `INSERT INTO drafts (ticket_id, user_id, content, updated_at)
+       VALUES ($1, $2, $3, CURRENT_TIMESTAMP)
+       ON CONFLICT (ticket_id, user_id)
+       DO UPDATE SET content = EXCLUDED.content, updated_at = CURRENT_TIMESTAMP WHERE $4
+       RETURNING ticket_id AS id`,
+      [ticketId, userId, content, replace]
+    );
+    return saved !== undefined && saved !== null;
+  },
+
   async delete(ticketId: number, userId: number): Promise<void> {
     await execute('DELETE FROM drafts WHERE ticket_id = $1 AND user_id = $2', [ticketId, userId]);
+  },
+};
+
+const API_TOKEN_COLUMNS = 'id, user_id, name, token_hint, can_send, created_at, last_used_at';
+
+export const apiTokenQueries = {
+  async getByUserId(userId: number): Promise<ApiToken[]> {
+    return query<ApiToken>(`SELECT ${API_TOKEN_COLUMNS} FROM api_tokens WHERE user_id = $1 ORDER BY created_at DESC, id DESC`, [userId]);
+  },
+
+  async getByHash(tokenHash: string): Promise<ApiToken | undefined> {
+    return queryOne<ApiToken>(`SELECT ${API_TOKEN_COLUMNS} FROM api_tokens WHERE token_hash = $1`, [tokenHash]);
+  },
+
+  async create(userId: number, name: string, tokenHash: string, tokenHint: string, canSend: boolean): Promise<ApiToken> {
+    const token = await queryOne<ApiToken>(
+      `INSERT INTO api_tokens (user_id, name, token_hash, token_hint, can_send)
+       VALUES ($1, $2, $3, $4, $5)
+       RETURNING ${API_TOKEN_COLUMNS}`,
+      [userId, name, tokenHash, tokenHint, canSend]
+    );
+    return token!;
+  },
+
+  /** Record use, at most once a minute (agents make many calls in a row) */
+  async touch(id: number): Promise<void> {
+    await execute(
+      `UPDATE api_tokens SET last_used_at = CURRENT_TIMESTAMP
+       WHERE id = $1 AND (last_used_at IS NULL OR last_used_at < CURRENT_TIMESTAMP - interval '1 minute')`,
+      [id]
+    );
+  },
+
+  /** Delete one of the user's own tokens. False if they have no such token. */
+  async delete(id: number, userId: number): Promise<boolean> {
+    const deleted = await queryOne<{ id: number }>('DELETE FROM api_tokens WHERE id = $1 AND user_id = $2 RETURNING id', [id, userId]);
+    return !!deleted;
   },
 };
 

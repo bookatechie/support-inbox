@@ -137,6 +137,11 @@ sseEmitter.on('ticket-tags-updated', (data: { ticketId: number; tags: unknown[] 
   broadcast('ticket-tags-updated', data);
 });
 
+// Only says that there is a draft: its text is loaded by the user it belongs to
+sseEmitter.on('draft-saved', (data: { ticketId: number; userId: number }) => {
+  broadcast('draft-saved', data);
+});
+
 /**
  * Get count of connected clients
  */

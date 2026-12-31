@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- **AI agents:** a built-in MCP server at `/mcp`. Agents can search and read tickets, draft replies for review, add notes, triage and create tickets. Tokens are created on the new AI Agents page, and can only email customers if you allow it. See [AI Agents](https://github.com/bookatechie/support-inbox#ai-agents-mcp).
+- Drafts saved by an agent appear in an open ticket right away
+
+### Fixed
+
+- Tag changes and ticket history update live
+- Follow-up changes in the ticket history are shown as dates
+
+### Upgrading
+
+- Adds database migration `010_add_api_tokens.sql`. Docker applies it at startup; otherwise run `npm run migrate` before starting the new version.
+
 ## 1.0.0 (2026-12-31)
 
 The first full release since 0.0.1, and the first you can install with Docker without building anything. See the [Quick Start](https://github.com/bookatechie/support-inbox#quick-start).

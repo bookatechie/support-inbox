@@ -20,6 +20,7 @@ const AdminUsersPage = lazy(() => import('./pages/AdminUsersPage').then(m => ({ 
 const CannedResponsesPage = lazy(() => import('./pages/CannedResponsesPage').then(m => ({ default: m.CannedResponsesPage })));
 const CalendarPage = lazy(() => import('./pages/CalendarPage').then(m => ({ default: m.CalendarPage })));
 const ReportsPage = lazy(() => import('./pages/ReportsPage').then(m => ({ default: m.ReportsPage })));
+const AgentsPage = lazy(() => import('./pages/AgentsPage').then(m => ({ default: m.AgentsPage })));
 const RoutingRulesPage = lazy(() => import('./pages/RoutingRulesPage').then(m => ({ default: m.RoutingRulesPage })));
 
 // Loading component
@@ -125,6 +126,14 @@ function App() {
                 element={
                   <ProtectedRoute>
                     <RoutingRulesPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/agents"
+                element={
+                  <ProtectedRoute>
+                    <AgentsPage />
                   </ProtectedRoute>
                 }
               />

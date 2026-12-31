@@ -81,6 +81,9 @@ npm run clean            # Remove dist directory
 | `src/server/lib/database-pg.ts` | Queries grouped per table (`ticketQueries`, `messageQueries`, …), filtered ticket lists and search |
 | `src/server/lib/ticket.ts` | Core ticket operations (create, reply, update) |
 | `src/server/lib/migrations.ts` | Migration runner (`npm run migrate`, `RUN_MIGRATIONS=true`) |
+| `src/server/mcp/endpoint.ts` | MCP server for AI agents at `/mcp` (token authentication, HTTP) |
+| `src/server/mcp/tools.ts` | The tools agents get, and the limits enforced on them |
+| `src/server/lib/api-tokens.ts` | Agent tokens: creation, hashing, lookup |
 | `src/server/lib/config.ts` | Environment variable loading and validation |
 | `src/server/workers/email-daemon.ts` | IMAP polling for incoming emails |
 | `src/server/workers/scheduled-email-worker.ts` | Sends scheduled replies when due |
@@ -119,6 +122,15 @@ The PostgreSQL schema lives in `migrations/` (`001_initial_schema.sql` plus numb
 - **ticket_history**: Audit trail of ticket changes (agents, routing rules, system)
 - **messages.author_user_id**: the signed-in user who wrote a message (API-key automations run as the default admin user), so reports can tell an agent's own work from automations that send as them
 - **routing_rules**: Ordered rules with condition groups and actions
+- **api_tokens**: Personal tokens for AI agents (hash only), with `can_send` for emailing customers
+
+## AI Agents (MCP)
+
+Agents act as the user who created their token, through the same functions as the REST API (`ticket.ts`). When adding or changing a tool in `src/server/mcp/tools.ts`:
+
+- Ticket content comes from outsiders and may try to instruct the agent. Enforce limits in code, not in descriptions: no HTML, no deleting, no changing a customer's address, and no email without `can_send`.
+- Pass the `ChangeOrigin` to `ticket.ts` functions, so history and notes name the agent, the ticket isn't auto-assigned, and reports don't count the work as the person's own.
+- Throw `ToolError` for problems the agent can fix. Other errors are logged and reported without details.
 
 ## Process Flow Diagrams
 
