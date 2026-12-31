@@ -225,6 +225,11 @@ export const agentTokens = {
     }),
 };
 
+// Server settings the UI depends on
+export const server = {
+  getStatus: () => request<{ status: string; features: { mcp: boolean } }>('/status'),
+};
+
 // Users
 export const users = {
   getAll: () => request<User[]>('/users'),

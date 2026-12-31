@@ -4,7 +4,7 @@
 
 ### Added
 
-- **AI agents:** a built-in MCP server at `/mcp`. Agents can search and read tickets, draft replies for review, add notes, triage and create tickets. Tokens are created on the new AI Agents page, and can only email customers if you allow it. See [AI Agents](https://github.com/bookatechie/support-inbox#ai-agents-mcp).
+- **AI agents:** a built-in MCP server at `/mcp`. Agents can search and read tickets, draft replies for review, add notes, triage and create tickets. Tokens are created on the new AI Agents page, and can only email customers if you allow it. Set `MCP_ENABLED=false` to turn it off. See [AI Agents](https://github.com/bookatechie/support-inbox#ai-agents-mcp).
 - Drafts saved by an agent appear in an open ticket right away
 
 ### Fixed

@@ -1,11 +1,12 @@
 /**
  * MCP endpoint (Model Context Protocol): lets AI agents work in the inbox.
  * Served at /mcp over streamable HTTP, without sessions. Agents sign in with a personal token
- * (Authorization: Bearer ...) created on the AI Agents page.
+ * (Authorization: Bearer ...) created on the AI Agents page. MCP_ENABLED=false turns it off.
  */
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { createMcpHandler } from '@modelcontextprotocol/server';
+import { config } from '../lib/config.js';
 import { authenticateApiToken, type AgentIdentity } from '../lib/api-tokens.js';
 import { createAgentServer } from './tools.js';
 
@@ -16,6 +17,12 @@ declare module 'fastify' {
 }
 
 export default async function mcpEndpoint(fastify: FastifyInstance) {
+  if (!config.mcpEnabled) {
+    // Without this, the page of the web app would be the answer
+    fastify.all('/mcp', async (_request, reply) => reply.status(404).send({ error: 'AI agents are turned off on this server' }));
+    return;
+  }
+
   fastify.decorateRequest('agent', null);
 
   const mcp = createMcpHandler((context) => {

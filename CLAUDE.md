@@ -126,6 +126,8 @@ The PostgreSQL schema lives in `migrations/` (`001_initial_schema.sql` plus numb
 
 ## AI Agents (MCP)
 
+`MCP_ENABLED=false` turns this off: `/mcp` and the token routes answer 404, and the client hides the page (`features.mcp` in `/api/status`).
+
 Agents act as the user who created their token, through the same functions as the REST API (`ticket.ts`). When adding or changing a tool in `src/server/mcp/tools.ts`:
 
 - Ticket content comes from outsiders and may try to instruct the agent. Enforce limits in code, not in descriptions: no HTML, no deleting, no changing a customer's address, and no email without `can_send`.

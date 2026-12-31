@@ -33,8 +33,23 @@ export interface ServerConfig {
   customerInfoApiUrl?: string;
   aiResponseApiUrl?: string;
 
+  // AI agents (MCP server at /mcp)
+  mcpEnabled: boolean;
+
   // Webhooks
   webhookUrl?: string;
+}
+
+/**
+ * Read an on/off setting. An unknown value is an error rather than a guess, so a typo can't
+ * leave something on that was meant to be off.
+ */
+function parseSwitch(name: string, defaultValue: boolean): boolean {
+  const value = process.env[name]?.trim().toLowerCase();
+  if (!value) return defaultValue;
+  if (['true', '1', 'on', 'yes'].includes(value)) return true;
+  if (['false', '0', 'off', 'no'].includes(value)) return false;
+  throw new Error(`Invalid configuration - ${name} must be true or false, not "${process.env[name]}"`);
 }
 
 /**
@@ -82,6 +97,9 @@ export function loadConfig(): ServerConfig {
     // External APIs
     customerInfoApiUrl: process.env.CUSTOMER_INFO_API_URL,
     aiResponseApiUrl: process.env.AI_RESPONSE_API_URL,
+
+    // AI agents
+    mcpEnabled: parseSwitch('MCP_ENABLED', true),
 
     // Webhooks
     webhookUrl: process.env.WEBHOOK_URL,

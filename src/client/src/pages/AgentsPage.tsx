@@ -5,6 +5,7 @@
 
 import { useState, useEffect } from 'react';
 import { agentTokens as agentTokensApi } from '@/lib/api';
+import { useFeatures } from '@/hooks/useFeatures';
 import type { AgentToken } from '@/types';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -53,6 +54,7 @@ function CopyField({ id, label, value }: { id: string; label: string; value: str
 }
 
 export function AgentsPage() {
+  const features = useFeatures();
   const [tokens, setTokens] = useState<AgentToken[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -134,6 +136,20 @@ export function AgentsPage() {
       />
     </AppHeader>
   );
+
+  // Reached by address only: the menu link is hidden
+  if (features && !features.mcp) {
+    return (
+      <div className="min-h-screen bg-muted/20">
+        <AppHeader>
+          <PageHeader icon={Bot} title="AI Agents" />
+        </AppHeader>
+        <div className="container mx-auto px-2 sm:px-4 py-4 sm:py-6">
+          <EmptyState icon={Bot} title="AI agents are turned off" description="Whoever runs this server can turn them on with the MCP_ENABLED setting." />
+        </div>
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (

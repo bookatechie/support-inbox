@@ -183,6 +183,8 @@ Then ask, for example: *"Go through the new tickets, tag them, and draft replies
 - Each token belongs to one person, works only on `/mcp`, and can be revoked at any time. It stops working when the person's account is deactivated.
 - Notes and ticket history name the agent, and reports don't count its work as the person's own.
 
+**Turning it off:** set `MCP_ENABLED=false` in `.env` and restart the app (with Docker, run `docker compose up -d`). Agents can no longer connect and the AI Agents page is hidden. Existing tokens are kept, and work again if you turn it back on.
+
 Clients need to support a custom `Authorization` header. Signing in with OAuth, which some hosted clients require, is not supported yet. Use HTTPS for anything other than localhost.
 
 ---

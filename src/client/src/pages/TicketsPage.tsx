@@ -39,6 +39,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { Loader2, Mail, LogOut, MessageSquare, Users, Moon, Sun, Monitor, Plus, Trash2, MoreVertical, Inbox, User as UserProfileIcon, Search, Menu, ArrowDownWideNarrow, ArrowUpNarrowWide, Bell, BellOff, Calendar, BarChart3, Route, RefreshCw, Bot } from 'lucide-react';
 import { useTheme } from '@/hooks/useTheme';
+import { useFeatures } from '@/hooks/useFeatures';
 import { STATUS_LABELS } from '@/lib/constants';
 import { formatNumber } from '@/lib/formatters';
 import { SelectableAvatar } from '@/components/SelectableAvatar';
@@ -165,6 +166,7 @@ function TicketFiltersComponent({
 
 export function TicketsPage() {
   const { user, logout, refreshUser } = useAuth();
+  const features = useFeatures();
   const { theme, toggleTheme } = useTheme();
   const location = useLocation();
   const navigate = useNavigate();
@@ -876,12 +878,14 @@ export function TicketsPage() {
                 </DropdownMenuItem>
               </Link>
 
-              <Link to="/agents">
-                <DropdownMenuItem>
-                  <Bot className="h-4 w-4 mr-2" />
-                  AI Agents
-                </DropdownMenuItem>
-              </Link>
+              {features?.mcp && (
+                <Link to="/agents">
+                  <DropdownMenuItem>
+                    <Bot className="h-4 w-4 mr-2" />
+                    AI Agents
+                  </DropdownMenuItem>
+                </Link>
+              )}
 
               {user?.role === 'admin' && (
                 <Link to="/admin/users">
@@ -1257,12 +1261,14 @@ export function TicketsPage() {
                 </Button>
               </Link>
 
-              <Link to="/agents" onClick={() => setShowMobileMenu(false)}>
-                <Button variant="ghost" className="w-full justify-start">
-                  <Bot className="h-4 w-4 mr-2" />
-                  AI Agents
-                </Button>
-              </Link>
+              {features?.mcp && (
+                <Link to="/agents" onClick={() => setShowMobileMenu(false)}>
+                  <Button variant="ghost" className="w-full justify-start">
+                    <Bot className="h-4 w-4 mr-2" />
+                    AI Agents
+                  </Button>
+                </Link>
+              )}
 
               {user?.role === 'admin' && (
                 <Link to="/admin/users" onClick={() => setShowMobileMenu(false)}>

@@ -24,6 +24,7 @@ import { setFileStorageLogger, initFileStorage } from "./lib/file-storage.js";
 import { setWebhookLogger } from "./lib/webhook.js";
 import { setRulesEngineLogger } from "./lib/rules-engine.js";
 import { setRuleWebhookLogger } from "./lib/rule-webhook.js";
+import { config } from "./lib/config.js";
 import apiRoutes from "./api/routes.js";
 import mcpEndpoint from "./mcp/endpoint.js";
 
@@ -287,7 +288,7 @@ async function start() {
   Frontend: http://localhost:${PORT}
   Status:   http://localhost:${PORT}/api/status
   SSE:      http://localhost:${PORT}/api/events
-  MCP:      http://localhost:${PORT}/mcp
+  MCP:      ${config.mcpEnabled ? `http://localhost:${PORT}/mcp` : "off (MCP_ENABLED=false)"}
 
   Environment: ${process.env.NODE_ENV || "development"}
   Database:    PostgreSQL (${process.env.POSTGRES_HOST}:${process.env.POSTGRES_PORT}/${process.env.POSTGRES_DB})

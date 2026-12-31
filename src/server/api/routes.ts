@@ -1708,6 +1708,7 @@ export default async function routes(fastify: FastifyInstance) {
       status: 'ok',
       sse_clients: getClientCount(),
       timestamp: new Date().toISOString(),
+      features: { mcp: config.mcpEnabled },
     });
   });
 
@@ -1962,51 +1963,53 @@ export default async function routes(fastify: FastifyInstance) {
   // Agent Token Routes (AI agents, see mcp/)
   // ============================================================================
 
-  const formatApiToken = (token: ApiToken) => ({
-    id: token.id,
-    name: token.name,
-    token_hint: token.token_hint,
-    can_send: token.can_send,
-    created_at: toISOString(token.created_at),
-    last_used_at: toISOString(token.last_used_at),
-  });
+  if (config.mcpEnabled) {
+    const formatApiToken = (token: ApiToken) => ({
+      id: token.id,
+      name: token.name,
+      token_hint: token.token_hint,
+      can_send: token.can_send,
+      created_at: toISOString(token.created_at),
+      last_used_at: toISOString(token.last_used_at),
+    });
 
-  /**
-   * GET /agent-tokens
-   * The signed-in user's own tokens
-   */
-  fastify.get('/agent-tokens', { onRequest: [fastify.authenticate] }, async (request, reply) => {
-    return reply.send((await apiTokenQueries.getByUserId(request.user!.id)).map(formatApiToken));
-  });
+    /**
+     * GET /agent-tokens
+     * The signed-in user's own tokens
+     */
+    fastify.get('/agent-tokens', { onRequest: [fastify.authenticate] }, async (request, reply) => {
+      return reply.send((await apiTokenQueries.getByUserId(request.user!.id)).map(formatApiToken));
+    });
 
-  /**
-   * POST /agent-tokens
-   * Create a token. The response is the only time the token itself is shown.
-   */
-  fastify.post<{ Body: { name?: string; can_send?: boolean } }>('/agent-tokens', { onRequest: [fastify.authenticate] }, async (request, reply) => {
-    const { name, can_send } = request.body ?? {};
-    const trimmedName = typeof name === 'string' ? name.trim() : '';
-    if (!trimmedName || trimmedName.length > 60) {
-      return reply.status(400).send({ error: 'Name is required (up to 60 characters)' });
-    }
+    /**
+     * POST /agent-tokens
+     * Create a token. The response is the only time the token itself is shown.
+     */
+    fastify.post<{ Body: { name?: string; can_send?: boolean } }>('/agent-tokens', { onRequest: [fastify.authenticate] }, async (request, reply) => {
+      const { name, can_send } = request.body ?? {};
+      const trimmedName = typeof name === 'string' ? name.trim() : '';
+      if (!trimmedName || trimmedName.length > 60) {
+        return reply.status(400).send({ error: 'Name is required (up to 60 characters)' });
+      }
 
-    const { token, secret } = await createApiToken(request.user!.id, trimmedName, can_send === true);
-    request.log.info({ tokenId: token.id, userId: request.user!.id, canSend: token.can_send }, 'Agent token created');
-    return reply.status(201).send({ ...formatApiToken(token), token: secret });
-  });
+      const { token, secret } = await createApiToken(request.user!.id, trimmedName, can_send === true);
+      request.log.info({ tokenId: token.id, userId: request.user!.id, canSend: token.can_send }, 'Agent token created');
+      return reply.status(201).send({ ...formatApiToken(token), token: secret });
+    });
 
-  /**
-   * DELETE /agent-tokens/:id
-   * Revoke one of the signed-in user's tokens
-   */
-  fastify.delete<{ Params: { id: string } }>('/agent-tokens/:id', { onRequest: [fastify.authenticate] }, async (request, reply) => {
-    const id = parseInt(request.params.id, 10);
-    if (isNaN(id) || !(await apiTokenQueries.delete(id, request.user!.id))) {
-      return reply.status(404).send({ error: 'Token not found' });
-    }
-    request.log.info({ tokenId: id, userId: request.user!.id }, 'Agent token revoked');
-    return reply.send({ success: true });
-  });
+    /**
+     * DELETE /agent-tokens/:id
+     * Revoke one of the signed-in user's tokens
+     */
+    fastify.delete<{ Params: { id: string } }>('/agent-tokens/:id', { onRequest: [fastify.authenticate] }, async (request, reply) => {
+      const id = parseInt(request.params.id, 10);
+      if (isNaN(id) || !(await apiTokenQueries.delete(id, request.user!.id))) {
+        return reply.status(404).send({ error: 'Token not found' });
+      }
+      request.log.info({ tokenId: id, userId: request.user!.id }, 'Agent token revoked');
+      return reply.send({ success: true });
+    });
+  }
 
   // ============================================================================
   // Email Tracking Route (Public - No Auth Required)
