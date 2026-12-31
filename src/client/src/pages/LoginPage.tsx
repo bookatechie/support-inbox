@@ -6,13 +6,37 @@
 import { useState, type FormEvent } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { useFeatures } from '@/hooks/useFeatures';
 import { safeNextPath } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Mail, Lock, Loader2 } from 'lucide-react';
 
+const AGENT_PITCH = {
+  title: 'Agents do the first pass. You make the call.',
+  text: 'The support inbox where AI agents and your team work the same tickets.',
+  points: [
+    { title: 'Agents triage and draft', text: 'New tickets sorted and replies ready for you to review' },
+    { title: 'You stay in control', text: 'Agents can only email customers if you allow it' },
+    { title: 'Everything in the open', text: 'Every note and change shows which agent made it' },
+  ],
+};
+
+// Where agents are turned off (MCP_ENABLED=false)
+const TEAM_PITCH = {
+  title: 'Support, together.',
+  text: 'One shared inbox for every customer conversation.',
+  points: [
+    { title: 'Real-time updates', text: 'New tickets and changes appear instantly' },
+    { title: 'Clear ownership', text: 'Assign and track tickets across your team' },
+    { title: 'Easy to find', text: 'Filter by status, priority, assignee and tag' },
+  ],
+};
+
 export function LoginPage() {
+  const features = useFeatures();
+  const pitch = features?.mcp === false ? TEAM_PITCH : AGENT_PITCH;
   const { login, isAuthenticated, isLoading: authLoading } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -60,7 +84,7 @@ export function LoginPage() {
           <div className="mb-8">
             <h1 className="text-3xl font-bold tracking-tight mb-2">Support Inbox</h1>
             <p className="text-muted-foreground">
-              Sign in to your account to manage support tickets
+              Sign in to your account
             </p>
           </div>
 
@@ -179,46 +203,25 @@ export function LoginPage() {
         <div className="relative z-10 flex flex-col justify-center px-12 xl:px-16 text-white">
           <div className="max-w-md">
             <h2 className="text-4xl font-bold mb-6">
-              Streamline Your Support
+              {pitch.title}
             </h2>
             <p className="text-lg mb-8 text-white/90">
-              Manage customer inquiries efficiently with our powerful support inbox system.
-              Track, assign, and resolve tickets with ease.
+              {pitch.text}
             </p>
             <div className="space-y-4">
-              <div className="flex items-start gap-3">
-                <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                  </svg>
+              {pitch.points.map((point) => (
+                <div key={point.title} className="flex items-start gap-3">
+                  <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                    </svg>
+                  </div>
+                  <div>
+                    <h3 className="font-semibold mb-1">{point.title}</h3>
+                    <p className="text-sm text-white/80">{point.text}</p>
+                  </div>
                 </div>
-                <div>
-                  <h3 className="font-semibold mb-1">Real-time Updates</h3>
-                  <p className="text-sm text-white/80">Stay synchronized with instant ticket status updates</p>
-                </div>
-              </div>
-              <div className="flex items-start gap-3">
-                <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                  </svg>
-                </div>
-                <div>
-                  <h3 className="font-semibold mb-1">Team Collaboration</h3>
-                  <p className="text-sm text-white/80">Assign and track tickets across your support team</p>
-                </div>
-              </div>
-              <div className="flex items-start gap-3">
-                <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0 mt-0.5">
-                  <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                  </svg>
-                </div>
-                <div>
-                  <h3 className="font-semibold mb-1">Smart Filtering</h3>
-                  <p className="text-sm text-white/80">Organize tickets by status, priority, and assignee</p>
-                </div>
-              </div>
+              ))}
             </div>
           </div>
         </div>

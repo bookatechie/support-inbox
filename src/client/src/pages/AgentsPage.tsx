@@ -26,6 +26,9 @@ import { EmptyState } from '@/components/EmptyState';
 
 const MCP_URL = `${window.location.origin}/mcp`;
 
+/** claude.ai connects from the internet, so it can't reach a local or plain HTTP address */
+const IS_PUBLIC_ADDRESS = window.location.protocol === 'https:' && !window.location.port && window.location.hostname !== 'localhost';
+
 const errorMessage = (err: unknown, fallback: string) =>
   (err as { data?: { error?: string } })?.data?.error || fallback;
 
@@ -126,7 +129,7 @@ export function AgentsPage() {
       <PageHeader
         icon={Bot}
         title="AI Agents"
-        subtitle="Let AI agents work in the inbox for you"
+        subtitle="They do the first pass. You make the call."
         actions={
           <Button onClick={() => setShowCreateModal(true)} size="sm" className="sm:h-10">
             <Plus className="h-4 w-4 sm:mr-2" />
@@ -168,8 +171,12 @@ export function AgentsPage() {
         <div className="max-w-4xl mx-auto space-y-4 sm:space-y-6">
           <Card className="p-3 sm:p-4 space-y-3">
             <p className="text-sm text-muted-foreground">
-              Agents connect over MCP (Model Context Protocol). They can read tickets, draft replies for you to
-              review, add notes and update tickets. They act for you, and their changes carry the agent's name.
+              Connect Claude or any other MCP client, and it can triage tickets, draft replies, look things up and
+              leave notes. Its work shows up in your tickets as it happens, marked with the agent's name, and you decide
+              what customers receive.
+            </p>
+            <p className="text-sm">
+              Try: <span className="italic">"Go through the new tickets, tag them, and draft replies for the simple ones."</span>
             </p>
             <CopyField id="mcp-url" label="Server address" value={MCP_URL} />
           </Card>
@@ -181,12 +188,12 @@ export function AgentsPage() {
             ) : tokens.length === 0 ? (
               <EmptyState
                 icon={Bot}
-                title="No agents connected"
-                description="Create a token for each agent, so you can revoke one without affecting the others."
+                title="Put your first agent to work"
+                description="Create a token, paste it into Claude or another MCP client, and give it something to do."
                 action={
                   <Button variant="outline" onClick={() => setShowCreateModal(true)}>
                     <Plus className="h-4 w-4 mr-2" />
-                    Connect your first agent
+                    Connect an agent
                   </Button>
                 }
               />
@@ -228,7 +235,7 @@ export function AgentsPage() {
         open={showCreateModal}
         onOpenChange={(open) => (open ? setShowCreateModal(true) : closeCreateModal())}
         title="Connect an agent"
-        description="Creates a token that lets the agent work in the inbox as you."
+        description="Creates a token that lets the agent work in the inbox for you. Use one per agent, so you can revoke them separately."
         onSubmit={handleCreate}
         onCancel={closeCreateModal}
         isSubmitting={isCreating}
@@ -273,7 +280,7 @@ export function AgentsPage() {
       {/* Shown once: the token can't be read again. Closed only with the button, not by a stray click. */}
       <Dialog open={newSecret !== null}>
         <DialogContent
-          className="sm:max-w-2xl [&>button]:hidden"
+          className="sm:max-w-2xl max-h-[90vh] overflow-y-auto [&>button]:hidden"
           onEscapeKeyDown={(e) => e.preventDefault()}
           onInteractOutside={(e) => e.preventDefault()}
         >
@@ -284,14 +291,33 @@ export function AgentsPage() {
           {newSecret && (
             <div className="space-y-4 min-w-0">
               <CopyField id="new-token" label="Token" value={newSecret} />
-              <CopyField
-                id="claude-code-command"
-                label="Command for Claude Code"
-                value={`claude mcp add --transport http support-inbox ${MCP_URL} --header "Authorization: Bearer ${newSecret}"`}
-              />
-              <p className="text-xs text-muted-foreground">
-                In other MCP clients, add the server address and send the token in the header{' '}
-                <span className="font-mono">Authorization: Bearer …</span>
+
+              <div className="space-y-2 border-t pt-4">
+                <h3 className="text-sm font-semibold">Claude Code</h3>
+                <CopyField
+                  id="claude-code-command"
+                  label="Run this command"
+                  value={`claude mcp add --transport http support-inbox ${MCP_URL} --header "Authorization: Bearer ${newSecret}"`}
+                />
+              </div>
+
+              <div className="space-y-2 border-t pt-4">
+                <h3 className="text-sm font-semibold">claude.ai and Claude Desktop</h3>
+                <ol className="list-decimal pl-5 space-y-1 text-sm text-muted-foreground">
+                  <li>Add a custom connector with the address <span className="font-mono text-xs break-all">{MCP_URL}</span></li>
+                  <li>As the sign-in method, choose <strong>API key</strong>, sent as <strong>Authorization: Bearer</strong></li>
+                  <li>Paste the token above as the API key</li>
+                </ol>
+                {!IS_PUBLIC_ADDRESS && (
+                  <p className="text-xs text-muted-foreground">
+                    This needs a public HTTPS address on the standard port, which the address you are using now is not.
+                  </p>
+                )}
+              </div>
+
+              <p className="text-xs text-muted-foreground border-t pt-4">
+                Other MCP clients: use the same address and send the header{' '}
+                <span className="font-mono">Authorization: Bearer</span> followed by the token.
               </p>
             </div>
           )}

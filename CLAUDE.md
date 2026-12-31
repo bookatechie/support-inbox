@@ -12,7 +12,7 @@ Local, un-checked-in reference notes (e.g. production/ops details) live in `CLAU
 
 ## Project Overview
 
-Support Inbox is a modern, lightweight email-based customer support system with real-time collaboration features. It's a self-hosted alternative to platforms like Intercom or Zendesk, designed for small teams who want professional support tools without the complexity and cost of SaaS platforms.
+Support Inbox is an agent-first, email-based customer support inbox: AI agents (over MCP) and people work the same tickets in real time, with people in control of what customers receive. When adding a feature, consider whether agents need it too (see AI Agents below). It's a self-hosted alternative to platforms like Intercom or Zendesk, designed for small teams who want professional support tools without the complexity and cost of SaaS platforms.
 
 ## Tech Stack
 

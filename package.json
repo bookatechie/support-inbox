@@ -1,7 +1,7 @@
 {
   "name": "support-inbox",
   "version": "1.0.0",
-  "description": "Modern real-time customer support shared inbox",
+  "description": "Agent-first shared inbox for customer support: AI agents (MCP) and people working the same tickets",
   "license": "FSL-1.1-MIT",
   "repository": {
     "type": "git",
