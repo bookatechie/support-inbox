@@ -17,7 +17,7 @@ Support Inbox is a modern, lightweight email-based customer support system with 
 ## Tech Stack
 
 ### Backend
-- **Runtime**: Node.js 20+
+- **Runtime**: Node.js 24+
 - **Framework**: Fastify 5 with TypeScript
 - **Database**: PostgreSQL (via `pg` driver)
 - **Email**: IMAP (inbound via `imap-simple`) + SMTP (outbound via `nodemailer`)

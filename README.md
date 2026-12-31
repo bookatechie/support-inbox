@@ -1,6 +1,6 @@
 <p align="center">
   <img src="https://img.shields.io/badge/license-FSL--1.1--MIT-blue.svg" alt="License" />
-  <img src="https://img.shields.io/badge/node-20%2B-brightgreen.svg" alt="Node.js" />
+  <img src="https://img.shields.io/badge/node-24%2B-brightgreen.svg" alt="Node.js" />
   <img src="https://img.shields.io/badge/TypeScript-5.0-blue.svg" alt="TypeScript" />
 </p>
 
@@ -118,7 +118,7 @@ To connect your mailbox, fill in the `IMAP_*` and `SMTP_*` settings in `.env` an
 
 ### From source
 
-You need Node.js 20+ and a PostgreSQL database. To run just the database in Docker:
+You need Node.js 24+ and a PostgreSQL database. To run just the database in Docker:
 
 ```bash
 docker run -d --name support-inbox-db -p 127.0.0.1:5432:5432 \
@@ -222,7 +222,7 @@ Deploy to any Node.js-compatible platform:
 - **Railway** — Zero-config Node.js hosting
 - **Render** — Free tier available for small teams
 - **Fly.io** — Edge deployment with global distribution
-- **Any VPS** — Ubuntu/Debian with Node.js 20+
+- **Any VPS** — Ubuntu/Debian with Node.js 24+
 
 For the PostgreSQL database, we recommend [DigitalOcean Managed Databases](https://m.do.co/c/3c892b83131b) — automatic backups, scaling, and maintenance-free operation starting at $15/month.
 

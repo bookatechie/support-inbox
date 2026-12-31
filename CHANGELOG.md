@@ -16,6 +16,7 @@
 ### Upgrading
 
 - Adds database migration `010_add_api_tokens.sql`. Docker applies it at startup; otherwise run `npm run migrate` before starting the new version.
+- Running from source now needs Node.js 24 or newer (Node.js 20 no longer gets security updates). The Docker image already includes it.
 
 ## 1.0.0 (2026-12-31)
 
