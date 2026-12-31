@@ -1,11 +1,12 @@
 # Support Inbox with its own PostgreSQL database.
-#   cp .env.docker.example .env   (then fill it in)
+# Needs a .env file next to it: see the Quick Start in the README.
 #   docker compose up -d
 name: support-inbox
 
 services:
   app:
-    build: .
+    image: ghcr.io/bookatechie/support-inbox:${APP_VERSION:-latest}
+    build: . # only used with --build, from a clone of the repository
     restart: unless-stopped
     depends_on:
       db:

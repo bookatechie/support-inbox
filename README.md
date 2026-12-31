@@ -7,8 +7,8 @@
 <h1 align="center">Support Inbox</h1>
 
 <p align="center">
-  <strong>Open-source customer support platform for email-first teams</strong><br/>
-  A self-hosted alternative to Intercom, Zendesk, and Help Scout
+  <strong>Self-hosted customer support platform for email-first teams</strong><br/>
+  A source-available alternative to Intercom, Zendesk, and Help Scout
 </p>
 
 <p align="center">
@@ -26,7 +26,7 @@
 
 Most customer support tools are **expensive**, **complex**, and **overkill** for small teams. Support Inbox is different:
 
-- **Free & Open Source** — No per-seat pricing, no feature gates
+- **Free to Self-Host** — No per-seat pricing, no feature gates, [source available](#license)
 - **Email-First** — Works with your existing inbox (Gmail, Outlook, any IMAP/SMTP)
 - **Lightweight** — Runs on ~100-200MB RAM, perfect for a $5/month VPS
 - **Self-Hosted** — Your data stays on your servers
@@ -81,20 +81,33 @@ Display rich customer information alongside every conversation. Connect to your 
 
 ### With Docker (recommended)
 
-Runs the app and its PostgreSQL database together. You need [Docker](https://docs.docker.com/get-docker/) with Compose.
+Runs the app and its PostgreSQL database together, with nothing to build. You need [Docker](https://docs.docker.com/get-docker/) with Compose.
+
+**1. Download the two files**
 
 ```bash
-git clone https://github.com/bookatechie/support-inbox.git
-cd support-inbox
-
-cp .env.docker.example .env
-# Edit .env: set the two secrets and your login. Email settings can wait.
-
-docker compose up -d
-# Open http://localhost:3001 and log in with DEFAULT_ADMIN_EMAIL / DEFAULT_ADMIN_PASSWORD
+mkdir support-inbox && cd support-inbox
+curl -fLO https://github.com/bookatechie/support-inbox/releases/latest/download/docker-compose.yml
+curl -fL -o .env https://github.com/bookatechie/support-inbox/releases/latest/download/docker.env
 ```
 
-The database tables are created on first start. See [Docker deployment](#docker) for HTTPS, upgrades and backups.
+**2. Generate the secrets**
+
+```bash
+sed -i.bak -e "s/^POSTGRES_PASSWORD=$/&$(openssl rand -hex 32)/" -e "s/^JWT_SECRET=$/&$(openssl rand -hex 32)/" .env && rm .env.bak
+```
+
+**3. Choose your login:** open `.env` and set `DEFAULT_ADMIN_EMAIL` and `DEFAULT_ADMIN_PASSWORD`. Email settings can wait.
+
+**4. Start it**
+
+```bash
+docker compose up -d
+```
+
+Open **http://localhost:3001** and log in. The database tables are created on first start.
+
+To connect your mailbox, fill in the `IMAP_*` and `SMTP_*` settings in `.env` and run `docker compose up -d` again. See [Docker deployment](#docker) for HTTPS, upgrades and backups.
 
 ### From source
 
@@ -143,13 +156,15 @@ npm run dev:client   # Frontend (Terminal 2)
 
 - **HTTPS:** the app only accepts connections from the same machine by default. Put a reverse proxy such as Caddy, nginx or a tunnel in front of `127.0.0.1:3001`, and set `SERVER_URL` to the public address.
 - **Settings:** after changing `.env`, run `docker compose up -d` again. The database password is the exception: it is fixed when the database is first created.
-- **Upgrade:** back up, then `git pull && docker compose up -d --build`. New database migrations are applied at startup.
+- **Upgrade:** back up, then `docker compose pull && docker compose up -d`. New database migrations are applied at startup. Check the [release notes](https://github.com/bookatechie/support-inbox/releases) first.
+- **Stay on one version:** set `APP_VERSION` in `.env`, for example `APP_VERSION=1.0.0`.
+- **Build it yourself:** clone the repository, copy `.env.docker.example` to `.env`, fill it in, and run `docker compose up -d --build`.
 - **Logs:** `docker compose logs -f app`
 - **Back up the database:** `docker compose exec -T db pg_dump -U support_inbox support_inbox > backup.sql`
 - **Back up attachments:** `docker compose cp app:/app/data/attachments ./attachments-backup` (not needed with S3)
 - **Stop:** `docker compose down`. Your data is kept. Adding `-v` **deletes the database and attachments**.
 
-To use a managed database instead, build the `Dockerfile` on its own and pass the settings from `.env.example`.
+To use a managed database instead, run the image `ghcr.io/bookatechie/support-inbox` on its own with the settings from `.env.example`, plus `RUN_MIGRATIONS=true` to create the tables.
 
 ### Production Build
 
@@ -309,7 +324,7 @@ PostgreSQL is required. The Docker setup includes it. For larger installations w
 Back up your PostgreSQL database and the `data/` folder (for local attachments). With Docker, use the commands under [Docker](#docker).
 
 **How much does it cost?**
-Free and open source. Your only costs are hosting and email provider.
+Free to self-host for your own organization. Your only costs are hosting and email provider. See [License](#license).
 
 ---
 

@@ -1,17 +1,25 @@
-FROM node:24-alpine AS build
+# Compiles on the build machine's own platform; the output runs anywhere
+FROM --platform=$BUILDPLATFORM node:24-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY src/client/package.json src/client/package-lock.json src/client/
 RUN npm ci --no-audit --no-fund && npm ci --prefix src/client --no-audit --no-fund
 COPY tsconfig.json ./
 COPY src src
-RUN npm run build && npm prune --omit=dev --no-audit --no-fund
+RUN npm run build
+
+# Runtime packages include a native module, so they are installed on the target platform
+FROM node:24-alpine AS deps
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --no-audit --no-fund
 
 FROM node:24-alpine
+LABEL org.opencontainers.image.source="https://github.com/bookatechie/support-inbox"
 ENV NODE_ENV=production
 WORKDIR /app
-COPY --from=build /app/package.json ./
-COPY --from=build /app/node_modules node_modules
+COPY package.json ./
+COPY --from=deps /app/node_modules node_modules
 COPY --from=build /app/dist dist
 COPY migrations migrations
 RUN mkdir -p data/attachments && chown -R node:node data

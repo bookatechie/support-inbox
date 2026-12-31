@@ -1,0 +1,105 @@
+# Push a tag such as v1.2.3 to publish that version:
+# builds and tests the Docker image, pushes it to ghcr.io, then creates the GitHub release
+# with the notes from CHANGELOG.md and the two files needed to install with Docker.
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+  packages: write
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check the version and get the release notes
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          for file in package.json src/client/package.json; do
+            [ "$(jq -r .version "$file")" = "$version" ] || { echo "::error::$file is not at version $version"; exit 1; }
+          done
+          awk -v heading="## $version" '/^## /{found = ($0 == heading || index($0, heading " ") == 1); next} found' CHANGELOG.md > notes.md
+          grep -q '[^[:space:]]' notes.md || { echo "::error::CHANGELOG.md has no section for $version"; exit 1; }
+          echo "APP_VERSION=$version" >> "$GITHUB_ENV"
+
+      - uses: docker/setup-qemu-action@v4
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build for testing
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: ${{ env.IMAGE }}:${{ env.APP_VERSION }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Start it and log in
+        run: |
+          sed -e "s/^POSTGRES_PASSWORD=$/&$(openssl rand -hex 32)/" -e "s/^JWT_SECRET=$/&$(openssl rand -hex 32)/" \
+              -e 's/^DEFAULT_ADMIN_EMAIL=$/&test@example.com/' -e 's/^DEFAULT_ADMIN_PASSWORD=$/&release-test/' \
+              .env.docker.example > .env
+          docker compose up -d --wait --wait-timeout 120 --pull missing --no-build || { docker compose logs; exit 1; }
+          curl -fsS -o /dev/null http://localhost:3001/
+          curl -fsS -o /dev/null http://localhost:3001/api/auth/login \
+            -H 'Content-Type: application/json' -d '{"email":"test@example.com","password":"release-test"}'
+          docker compose down -v
+
+      # The ARM image runs emulated here, so only check that its native module loads
+      - name: Build for testing (ARM)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/arm64
+          load: true
+          tags: arm-test
+          cache-from: type=gha
+          cache-to: type=gha,mode=max,scope=arm64
+
+      - name: Check the ARM image
+        run: docker run --rm --platform linux/arm64 arm-test node -e "import('email-forward-parser').then(() => console.log(process.arch, 'ok'))"
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      # Adds the tags 1.2.3, 1.2 and latest (only 1.2.3-rc.1 for a pre-release)
+      - id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+
+      - name: Publish the image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: |
+            type=gha
+            type=gha,scope=arm64
+
+      - name: Create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRERELEASE: ${{ contains(github.ref_name, '-') && '--prerelease' || '' }}
+        run: |
+          cp .env.docker.example docker.env
+          gh release create "$GITHUB_REF_NAME" docker-compose.yml docker.env \
+            --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md ${PRERELEASE:+"$PRERELEASE"}

@@ -355,6 +355,14 @@ The default admin account is created automatically when the database is empty.
 - **One instance only**: the email daemon and scheduled email worker run inside the server process
 - New files that must not end up in an image belong in `.dockerignore`
 
+### Releasing
+
+1. Set the version in both packages: `npm version X.Y.Z --no-git-tag-version`, then the same in `src/client`
+2. Add a `## X.Y.Z (date)` section to `CHANGELOG.md`; it becomes the release notes
+3. Commit to `main`, then `git tag vX.Y.Z && git push origin main vX.Y.Z`
+
+The tag starts `.github/workflows/release.yml`, which tests the image, publishes it to `ghcr.io` for amd64 and arm64, and creates the GitHub release with `docker-compose.yml` and `docker.env` (a copy of `.env.docker.example`) attached. The README's install steps download those two files.
+
 ## Data Backup
 
 - **PostgreSQL**: Use `pg_dump` for database backups
